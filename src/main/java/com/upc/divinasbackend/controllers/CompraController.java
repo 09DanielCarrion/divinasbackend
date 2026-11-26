@@ -67,7 +67,7 @@ public class CompraController {
             throw new RecursoNoEncontradoException("El producto o servicio no existe en esta tienda.");
         }
         LocalDate fechaCompra = dto.fechaCompra() != null ? dto.fechaCompra() : LocalDate.now();
-        Compra compra = coS.registrar(cliente, producto, fechaCompra, dto.formaPago(), dto.numMeses());
+        Compra compra = coS.registrar(cliente, producto, fechaCompra, dto.formaPago(), dto.numMeses(), dto.cantidad());
         return ResponseEntity.status(HttpStatus.CREATED).body(aRespuesta(compra, cliente));
     }
 
@@ -137,7 +137,7 @@ public class CompraController {
         ProductoServicio prod = compra.getProductoServicio();
         return new CompraResponseDTO(compra.getIdCompra(), cliente.getIdCliente(), prod.getIdProductoServicio(),
                 prod.getDescripcion(), compra.getFechaCompra(), compra.getMonto(), compra.getFormaPago(),
-                compra.getNumMeses(), p.fechaFinGracia(), p.diasGracia(), tasa(p.tasaEfectivaAnual()),
+                compra.getNumMeses(), compra.getCantidad(), p.fechaFinGracia(), p.diasGracia(), tasa(p.tasaEfectivaAnual()),
                 tasa(p.tasaEfectivaMensual()), p.capitalCapitalizado(), p.interesGracia(), p.cuotaFija(),
                 cuotas, p.totalCuotas(), p.totalIntereses(), tasa(p.tir()), tasa(p.tcea()));
     }

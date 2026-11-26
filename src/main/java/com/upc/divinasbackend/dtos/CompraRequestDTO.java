@@ -1,5 +1,6 @@
 package com.upc.divinasbackend.dtos;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +19,10 @@ public record CompraRequestDTO(
         String formaPago,
 
         @Min(value = 1, message = "El número de meses debe ser al menos 1.")
-        Integer numMeses
+        Integer numMeses,
+
+        @Min(value = 1, message = "La cantidad debe ser al menos 1.")
+        @Max(value = 999, message = "La cantidad no puede pasar de 999.")
+        Integer cantidad
 ) {
 }

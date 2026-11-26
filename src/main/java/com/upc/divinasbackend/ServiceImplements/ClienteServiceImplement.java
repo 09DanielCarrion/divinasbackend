@@ -70,6 +70,38 @@ public class ClienteServiceImplement implements ClienteService {
         Cliente cliente = cR.findById(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El cliente no existe."));
         cliente.setEstado(false);
+        cliente.setPendienteAprobacion(false);
+        cR.save(cliente);
+    }
+
+    // Inscripción del propio cliente: queda inactivo y sin condiciones hasta que la tienda lo apruebe
+    @Override
+    public void registrarPendiente(Cliente cliente) {
+        if (!Boolean.TRUE.equals(cliente.getTienda().getEstado())) {
+            throw new SolicitudInvalidaException("La tienda está dada de baja.");
+        }
+        if (cR.existsByTienda_IdTiendaAndUsuarioCliente(cliente.getTienda().getIdTienda(), cliente.getUsuarioCliente())) {
+            throw new ConflictoException("Ese usuario ya está en uso en esta tienda.");
+        }
+        cliente.setMoneda("Soles");
+        cliente.setPasswordCliente(pE.encode(cliente.getPasswordCliente()));
+        cliente.setEstado(false);
+        cliente.setPendienteAprobacion(true);
+        cR.save(cliente);
+    }
+
+    // La tienda asigna las condiciones de crédito y activa al cliente
+    @Override
+    public void aprobar(Cliente cliente) {
+        if (!Boolean.TRUE.equals(cliente.getPendienteAprobacion())) {
+            throw new ConflictoException("El cliente no está pendiente de aprobación.");
+        }
+        validarTasa(cliente);
+        if (cliente.getMoneda() == null || cliente.getMoneda().isBlank()) {
+            cliente.setMoneda("Soles");
+        }
+        cliente.setPendienteAprobacion(false);
+        cliente.setEstado(true);
         cR.save(cliente);
     }
 

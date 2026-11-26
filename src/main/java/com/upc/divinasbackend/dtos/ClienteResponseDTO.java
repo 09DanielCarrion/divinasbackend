@@ -15,6 +15,7 @@ public record ClienteResponseDTO(
         Integer fechaCorte,
         Integer fechaPago,
         String usuarioCliente,
-        Boolean estado
+        Boolean estado,
+        Boolean pendienteAprobacion
 ) {
 }

@@ -34,6 +34,9 @@ public class Compra {
     @Column(name = "num_meses", nullable = false)
     private Integer numMeses = 1;
 
+    @Column(name = "cantidad", nullable = false)
+    private Integer cantidad = 1;
+
     public Compra() {
     }
 
@@ -68,4 +71,7 @@ public class Compra {
 
     public Integer getNumMeses() { return numMeses; }
     public void setNumMeses(Integer numMeses) { this.numMeses = numMeses; }
+
+    public Integer getCantidad() { return cantidad; }
+    public void setCantidad(Integer cantidad) { this.cantidad = cantidad; }
 }

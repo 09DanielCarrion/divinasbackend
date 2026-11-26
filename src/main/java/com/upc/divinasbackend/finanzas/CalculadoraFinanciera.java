@@ -9,13 +9,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
-/*
-    Reglas:
-    - Año comercial de 360 días y mes comercial de 30 días.
-    - Las tasas se manejan en tanto por uno (0.30 = 30%) y no se redondean mientras se calcula.
-    - El dinero se redondea a 2 decimales cuando el metodo devuelve un monto.
- */
-
 public class CalculadoraFinanciera {
 
     private static final MathContext MC = new MathContext(20);
@@ -45,6 +38,7 @@ public class CalculadoraFinanciera {
             case "Mensual" -> 12;
             case "Bimestral" -> 6;
             case "Trimestral" -> 4;
+            case "Cuatrimestral" -> 3;
             case "Semestral" -> 2;
             case "Anual" -> 1;
             default -> throw new IllegalArgumentException("Capitalización desconocida: " + capitalizacion);
@@ -81,18 +75,25 @@ public class CalculadoraFinanciera {
     }
 
     /*
-        Fecha en que termina el periodo de gracia:
-         - si el día de la compra es <= fechaCorte, es el día fechaPago del mismo mes;
-         - sino, es el día fechaPago del siguinte mes.
+        Fecha en que termina el periodo de gracia (fecha de pago del ciclo de la compra):
+         - el ciclo cierra el día fechaCorte del mes de la compra; si la compra es posterior
+           al corte, cierra en el corte del mes siguiente;
+         - la fecha de pago es el primer día fechaPago posterior a ese corte. Si el día de pago
+           es mayor que el de corte cae en el mismo mes (corte 20, pago 26); si no, en el mes
+           siguiente (corte 25, pago 5).
         Si el mes no tiene ese día, se usa el último día del mes.
      */
     public static LocalDate fechaFinGracia(LocalDate fechaCompra, int fechaCorte, int fechaPago) {
-        YearMonth mes = YearMonth.from(fechaCompra);
-        if (fechaCompra.getDayOfMonth() > fechaCorte) {
-            mes = mes.plusMonths(1);
+        YearMonth mesCorte = YearMonth.from(fechaCompra);
+        if (fechaCompra.getDayOfMonth() > Math.min(fechaCorte, mesCorte.lengthOfMonth())) {
+            mesCorte = mesCorte.plusMonths(1);
         }
-        int dia = Math.min(fechaPago, mes.lengthOfMonth());
-        return mes.atDay(dia);
+        LocalDate corte = mesCorte.atDay(Math.min(fechaCorte, mesCorte.lengthOfMonth()));
+        YearMonth mesPago = mesCorte;
+        if (Math.min(fechaPago, mesPago.lengthOfMonth()) <= corte.getDayOfMonth()) {
+            mesPago = mesPago.plusMonths(1);
+        }
+        return mesPago.atDay(Math.min(fechaPago, mesPago.lengthOfMonth()));
     }
 
     /*

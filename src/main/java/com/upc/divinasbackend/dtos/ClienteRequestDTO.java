@@ -28,8 +28,8 @@ public record ClienteRequestDTO(
         @Digits(integer = 3, fraction = 4, message = "La tasa admite hasta 4 decimales.")
         BigDecimal tasaInteres,
 
-        @Pattern(regexp = "^(Diaria|Mensual|Bimestral|Trimestral|Semestral|Anual)$",
-                message = "La capitalización debe ser Diaria, Mensual, Bimestral, Trimestral, Semestral o Anual.")
+        @Pattern(regexp = "^(Diaria|Mensual|Bimestral|Trimestral|Cuatrimestral|Semestral|Anual)$",
+                message = "La capitalización debe ser Diaria, Mensual, Bimestral, Trimestral, Cuatrimestral, Semestral o Anual.")
         String capitalizacion,
 
         @Pattern(regexp = "^Soles$", message = "La moneda debe ser Soles.")

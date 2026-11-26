@@ -126,7 +126,15 @@ Para el administrador de tienda, `idCliente` es `null`; para el administrador de
 ### 4.3 Lista de tiendas — `GET /api/auth/tiendas` (público)
 Devuelve solo `idTienda` y `nombreTienda` de las tiendas activas. Sirve para que **el cliente elija su tienda antes de iniciar sesión**.
 
-### 4.4 Qué puede hacer cada rol
+### 4.4 Inscripción del cliente — `POST /api/auth/registro/cliente/{idTienda}` (público)
+```json
+{ "nombreCliente": "Ana Vecina", "usuarioCliente": "ana@mail.com", "passwordCliente": "anaclave123" }
+```
+- Crea al cliente **pendiente de aprobación** (`estado = false`, `pendienteAprobacion = true`) y **sin condiciones de crédito**: la tasa, el límite, el plazo y las fechas los fija la tienda al aprobarlo (sección 5.2).
+- Mientras esté pendiente, el login responde `401` con el mensaje *"Tu cuenta está pendiente de aprobación..."*.
+- Queda en la bitácora como *Solicitud de registro de cliente*.
+
+### 4.5 Qué puede hacer cada rol
 
 | Operación | Sin sesión | `CLIENTE` | `ADMIN_TIENDA` (de su tienda) | `ADMIN_SISTEMA` |
 |---|:-:|:-:|:-:|:-:|
@@ -181,8 +189,11 @@ Cuerpo de `POST` (la contraseña tiene entre 8 y 72 caracteres):
 | `POST /api/tiendas/{t}/clientes` | Admin | Crear cliente |
 | `GET /api/tiendas/{t}/clientes` | Admin | Listar clientes de la tienda |
 | `GET /api/tiendas/{t}/clientes/{c}` | Admin o ese cliente | Perfil |
-| `PUT /api/tiendas/{t}/clientes/{c}` | Admin | Modificar |
-| `DELETE /api/tiendas/{t}/clientes/{c}` | Admin | Dar de baja (204) |
+| `PUT /api/tiendas/{t}/clientes/{c}` | Admin | Modificar (no se permite si está pendiente de aprobación) |
+| `PUT /api/tiendas/{t}/clientes/{c}/aprobar` | Admin | Aprobar a un cliente inscrito: le asigna tasa, moneda, límite, plazo y fechas, y lo activa |
+| `DELETE /api/tiendas/{t}/clientes/{c}` | Admin | Dar de baja o rechazar la inscripción (204) |
+
+La respuesta incluye `estado` y `pendienteAprobacion`. Cuerpo de `aprobar`: los mismos campos financieros del `POST` (`tipoTasa`, `tasaInteres`, `capitalizacion`, `moneda`, `limiteMaxCredito`, `maxMesesCredito`, `fechaCorte`, `fechaPago`).
 
 Cuerpo de `POST`:
 ```json
@@ -201,7 +212,7 @@ Cuerpo de `POST`:
 }
 ```
 Reglas:
-- `tipoTasa`: `"Efectiva"` o `"Nominal"`. Si es `"Nominal"`, `capitalizacion` es **obligatoria**: `Diaria`, `Mensual`, `Bimestral`, `Trimestral`, `Semestral` o `Anual`. Si es `"Efectiva"`, se ignora.
+- `tipoTasa`: `"Efectiva"` o `"Nominal"`. Si es `"Nominal"`, `capitalizacion` es **obligatoria**: `Diaria`, `Mensual`, `Bimestral`, `Trimestral`, `Cuatrimestral`, `Semestral` o `Anual`. Si es `"Efectiva"`, se ignora.
 - `tasaInteres`: mayor que 0 y hasta 200, con máximo 4 decimales.
 - `moneda`: solo `"Soles"`. `fechaCorte` y `fechaPago`: de 1 a 31. `passwordCliente`: de 8 a 72 caracteres.
 - `usuarioCliente` es único **dentro de la tienda**.
@@ -244,9 +255,9 @@ Calcula el plan de pagos **sin guardar nada**. Úsalo para la pantalla "¿cuánt
 
 ### 5.5 Registrar una compra — `POST /api/tiendas/{t}/clientes/{c}/compras` (solo admin)
 ```json
-{ "idProductoServicio": 1, "fechaCompra": "2026-10-15", "formaPago": "En meses", "numMeses": 3 }
+{ "idProductoServicio": 1, "fechaCompra": "2026-10-15", "formaPago": "En meses", "numMeses": 3, "cantidad": 2 }
 ```
-- El **monto no se envía**: sale del `precioCredito` (precio de lista) del producto.
+- El **monto no se envía**: es el `precioCredito` (precio de lista) del producto **por la `cantidad`** (opcional, de 1 a 999; por defecto 1). La respuesta incluye `cantidad`.
 - Valida: que el producto sea de esa tienda y esté activo, que su forma de venta permita la forma de pago pedida, y el crédito disponible y los meses máximos del cliente.
 - Responde `201` con la compra y su plan de pagos (ver sección 6).
 
@@ -424,9 +435,9 @@ Interés total pagado por el cliente = `totalCuotas − monto` (en el ejemplo, 5
 ## 7. Reglas financieras (para que el frontend entienda los números)
 
 1. **Año de 360 días y mes de 30 días.**
-2. **TEA:** si la tasa del cliente es *Efectiva*, la TEA es esa tasa. Si es *Nominal*: `TEA = (1 + TN/m)^m − 1`, con `m` = 360 (Diaria), 12 (Mensual), 6 (Bimestral), 4 (Trimestral), 2 (Semestral) o 1 (Anual).
+2. **TEA:** si la tasa del cliente es *Efectiva*, la TEA es esa tasa. Si es *Nominal*: `TEA = (1 + TN/m)^m − 1`, con `m` = 360 (Diaria), 12 (Mensual), 6 (Bimestral), 4 (Trimestral), 3 (Cuatrimestral), 2 (Semestral) o 1 (Anual).
 3. **TEM** (tasa mensual): `(1 + TEA)^(30/360) − 1`.
-4. **Fin de la gracia:** si el día de la compra es ≤ la fecha de corte, se paga el día `fechaPago` de **ese mes**; si no, del **mes siguiente**. Si el mes no tiene ese día (por ejemplo, 31 en abril), se usa el último día del mes.
+4. **Fin de la gracia:** la compra pertenece al ciclo que cierra en el siguiente día de corte (el del mismo mes si el día de compra es ≤ `fechaCorte`; si no, el del mes siguiente). Se paga en el **primer día `fechaPago` posterior a ese corte**: el mismo mes si `fechaPago > fechaCorte` (corte 20, pago 26) o el mes siguiente si no (corte 25, pago 5). Si el mes no tiene ese día (por ejemplo, 31 en abril), se usa el último día del mes.
 5. **Capital capitalizado:** `monto × (1 + TEA)^(díasGracia / 360)`.
 6. **Cuota fija (método francés):** `C × TEM × (1+TEM)^n / ((1+TEM)^n − 1)`. La primera cuota vence **un mes después** del fin de la gracia, y las demás cada mes.
 7. **Cada fila:** interés = saldo inicial × TEM; amortización = cuota − interés. En la **última** cuota la amortización es el saldo restante, así que puede diferir un centavo de la cuota fija y el saldo final queda en `0.00`.
@@ -564,3 +575,11 @@ database/crear_base_divinasdb.sql   Script de la base de datos
 - **Listado de pago:** se genera cuando se consulta (no hay un proceso automático que lo emita el día del corte). Solo incluye cuotas pendientes con vencimiento en la fecha pedida.
 - **Bitácora:** no guarda las consultas (GET) ni los intentos bloqueados por falta de token o de permiso.
 - No hay renovación de token ni cambio de contraseña, y no hay comisiones ni seguros: la TCEA considera solo el interés y el período de gracia.
+
+
+## 12. Migración de bases existentes
+
+Si la base se creó con una versión anterior de `database/crear_base_divinasdb.sql`, ejecutar **una sola vez**
+`database/migracion_01_cantidad_y_registro.sql`. Agrega `compra.cantidad`, la capitalización `Cuatrimestral`
+y la columna `cliente.pendiente_aprobacion` (inscripción con aprobación de la tienda). Como Hibernate usa
+`ddl-auto=validate`, el backend no arranca sin estos cambios.

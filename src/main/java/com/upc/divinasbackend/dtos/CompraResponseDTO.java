@@ -13,6 +13,7 @@ public record CompraResponseDTO(
         BigDecimal monto,
         String formaPago,
         Integer numMeses,
+        Integer cantidad,
         LocalDate fechaFinGracia,
         int diasGracia,
         BigDecimal tasaEfectivaAnual,

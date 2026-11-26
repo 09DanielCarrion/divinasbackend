@@ -22,10 +22,10 @@ public class Cliente {
     @Column(name = "nombre_cliente", nullable = false, length = 100)
     private String nombreCliente;
 
-    @Column(name = "tipo_tasa", nullable = false, length = 10)
+    @Column(name = "tipo_tasa", length = 10)
     private String tipoTasa;
 
-    @Column(name = "tasa_interes", nullable = false, precision = 10, scale = 4)
+    @Column(name = "tasa_interes", precision = 10, scale = 4)
     private BigDecimal tasaInteres;
 
     @Column(name = "capitalizacion", length = 15)
@@ -34,16 +34,16 @@ public class Cliente {
     @Column(name = "moneda", nullable = false, length = 10)
     private String moneda = "Soles";
 
-    @Column(name = "limite_max_credito", nullable = false, precision = 12, scale = 2)
+    @Column(name = "limite_max_credito", precision = 12, scale = 2)
     private BigDecimal limiteMaxCredito;
 
-    @Column(name = "max_meses_credito", nullable = false)
+    @Column(name = "max_meses_credito")
     private Integer maxMesesCredito;
 
-    @Column(name = "fecha_corte", nullable = false)
+    @Column(name = "fecha_corte")
     private Integer fechaCorte;
 
-    @Column(name = "fecha_pago", nullable = false)
+    @Column(name = "fecha_pago")
     private Integer fechaPago;
 
     @Column(name = "usuario_cliente", nullable = false, length = 30)
@@ -54,6 +54,9 @@ public class Cliente {
 
     @Column(name = "estado", nullable = false)
     private Boolean estado = true;
+
+    @Column(name = "pendiente_aprobacion", nullable = false)
+    private Boolean pendienteAprobacion = false;
 
     public Cliente() {
     }
@@ -119,4 +122,7 @@ public class Cliente {
 
     public Boolean getEstado() { return estado; }
     public void setEstado(Boolean estado) { this.estado = estado; }
+
+    public Boolean getPendienteAprobacion() { return pendienteAprobacion; }
+    public void setPendienteAprobacion(Boolean pendienteAprobacion) { this.pendienteAprobacion = pendienteAprobacion; }
 }

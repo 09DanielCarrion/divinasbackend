@@ -27,6 +27,7 @@ public class OperacionesInterceptor implements HandlerInterceptor {
             Map.entry("POST " + TIENDA + "/clientes", "Alta de cliente"),
             Map.entry("PUT " + CLIENTE, "Modificación de cliente"),
             Map.entry("DELETE " + CLIENTE, "Baja de cliente"),
+            Map.entry("PUT " + CLIENTE + "/aprobar", "Aprobación de cliente"),
             Map.entry("POST " + TIENDA + "/productos", "Alta de producto o servicio"),
             Map.entry("PUT " + TIENDA + "/productos/{idProducto}", "Modificación de producto o servicio"),
             Map.entry("DELETE " + TIENDA + "/productos/{idProducto}", "Baja de producto o servicio"),

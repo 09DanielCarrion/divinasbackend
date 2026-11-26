@@ -57,6 +57,7 @@ class CalculadoraFinancieraTest {
             assertEquals(12, CalculadoraFinanciera.periodosPorAnio("Mensual"));
             assertEquals(6, CalculadoraFinanciera.periodosPorAnio("Bimestral"));
             assertEquals(4, CalculadoraFinanciera.periodosPorAnio("Trimestral"));
+            assertEquals(3, CalculadoraFinanciera.periodosPorAnio("Cuatrimestral"));
             assertEquals(2, CalculadoraFinanciera.periodosPorAnio("Semestral"));
             assertEquals(1, CalculadoraFinanciera.periodosPorAnio("Anual"));
         }
@@ -139,6 +140,25 @@ class CalculadoraFinancieraTest {
         void fechaDePago31EnFebreroUsaElUltimoDia() {
             assertEquals(LocalDate.of(2027, 2, 28), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2027, 2, 10), 20, 31));
             assertEquals(LocalDate.of(2028, 2, 29), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2028, 2, 10), 20, 31));
+        }
+
+        @Test
+        void diaDePagoMenorQueElCorteCaeEnElMesSiguienteAlCorte() {
+            // Corte 25, pago 5: lo comprado hasta el 25/10 se paga el 05/11 (nunca antes de la compra)
+            assertEquals(LocalDate.of(2026, 11, 5), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2026, 10, 10), 25, 5));
+            assertEquals(LocalDate.of(2026, 11, 5), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2026, 10, 25), 25, 5));
+            // Comprado después del corte: ciclo que cierra el 25/11, se paga el 05/12
+            assertEquals(LocalDate.of(2026, 12, 5), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2026, 10, 26), 25, 5));
+        }
+
+        @Test
+        void diaDePagoIgualAlCorteCaeEnElMesSiguiente() {
+            assertEquals(LocalDate.of(2026, 11, 20), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2026, 10, 10), 20, 20));
+        }
+
+        @Test
+        void corte31EnMesDe30DiasIncluyeElUltimoDia() {
+            assertEquals(LocalDate.of(2026, 5, 5), CalculadoraFinanciera.fechaFinGracia(LocalDate.of(2026, 4, 30), 31, 5));
         }
 
         @Test
@@ -255,21 +275,28 @@ class CalculadoraFinancieraTest {
         @Test
         @DisplayName("TP 5.2.1: 300.00 en 3 meses sin gracia; la última cuota absorbe el centavo")
         void ejemplo300SinGracia() {
-            // compra el día 15, corte 20, pago 15  =>  0 días de gracia
+            // Sin días de gracia el capital no se capitaliza: se prueba directo el método francés
+            BigDecimal tem = CalculadoraFinanciera.tasaEfectivaMensual(bd("0.30"));
+            assertDinero("104.45", CalculadoraFinanciera.cuotaFija(bd("300.00"), tem, 3), "cuota fija");
+            assertDinero("300.00", CalculadoraFinanciera.capitalCapitalizado(bd("300"), bd("0.30"), 0), "capital sin gracia");
+
+            // Cuotas 104.45, 104.45 y 104.46 (la última absorbe el centavo)
+            BigDecimal tir = CalculadoraFinanciera.tir(bd("300.00"), List.of(bd("104.45"), bd("104.45"), bd("104.46")));
+            assertTasa("0.3000116", CalculadoraFinanciera.tcea(tir), "TCEA");
+        }
+
+        @Test
+        @DisplayName("Día de pago menor que el corte: la deuda se paga después del corte, nunca antes de la compra")
+        void diaDePagoMenorQueCorte() {
+            // compra el 15/10, corte 20, pago 15  =>  el ciclo cierra el 20/10 y se paga el 15/11 (31 días)
             PlanDePagos p = CalculadoraFinanciera.generarPlan(LocalDate.of(2026, 10, 15), bd("300"), "En meses", 3,
                     "Efectiva", bd("30"), null, 20, 15);
 
-            assertEquals(0, p.diasGracia());
-            assertDinero("300.00", p.capitalCapitalizado(), "capital capitalizado");
-            assertDinero("104.45", p.cuotaFija(), "cuota fija");
-
-            assertFila(p.cuotas().get(0), 1, LocalDate.of(2026, 11, 15), "300.00", "104.45", "6.63", "97.82", "202.18");
-            assertFila(p.cuotas().get(1), 2, LocalDate.of(2026, 12, 15), "202.18", "104.45", "4.47", "99.98", "102.20");
-            // Ajuste de la última cuota: amortización = saldo (102.20), cuota = 102.20 + 2.26 = 104.46
-            assertFila(p.cuotas().get(2), 3, LocalDate.of(2027, 1, 15), "102.20", "104.46", "2.26", "102.20", "0.00");
-
-            assertDinero("313.36", p.totalCuotas(), "total de cuotas");
-            assertTasa("0.3000116", p.tcea(), "TCEA");
+            assertEquals(LocalDate.of(2026, 11, 15), p.fechaFinGracia());
+            assertEquals(31, p.diasGracia());
+            assertTrue(p.capitalCapitalizado().compareTo(bd("300.00")) > 0, "capitaliza los 31 días");
+            assertEquals(LocalDate.of(2026, 12, 15), p.cuotas().get(0).fechaVencimiento());
+            assertEquals(LocalDate.of(2027, 2, 15), p.cuotas().get(2).fechaVencimiento());
         }
 
         @Test

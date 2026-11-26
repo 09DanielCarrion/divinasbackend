@@ -20,7 +20,7 @@ public interface CompraService {
     public PlanDePagos simular(Cliente cliente, LocalDate fechaCompra, BigDecimal monto, String formaPago, Integer numMeses);
 
     // Registra la compra (monto = precio de lista (crédito) del producto) y guarda sus cuotas
-    public Compra registrar(Cliente cliente, ProductoServicio producto, LocalDate fechaCompra, String formaPago, Integer numMeses);
+    public Compra registrar(Cliente cliente, ProductoServicio producto, LocalDate fechaCompra, String formaPago, Integer numMeses, Integer cantidad);
 
     public List<Compra> listByCliente(int idCliente);
 

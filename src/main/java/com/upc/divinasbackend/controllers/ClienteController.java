@@ -1,5 +1,6 @@
 package com.upc.divinasbackend.controllers;
 
+import com.upc.divinasbackend.dtos.ClienteAprobacionDTO;
 import com.upc.divinasbackend.dtos.ClienteRequestDTO;
 import com.upc.divinasbackend.dtos.ClienteResponseDTO;
 import com.upc.divinasbackend.dtos.ClienteUpdateDTO;
@@ -65,6 +66,9 @@ public class ClienteController {
                                          @PathVariable("idCliente") int idCliente,
                                          @Valid @RequestBody ClienteUpdateDTO dto) {
         Cliente cliente = buscarClienteDeTienda(idTienda, idCliente);
+        if (Boolean.TRUE.equals(cliente.getPendienteAprobacion())) {
+            throw new ConflictoException("Primero aprueba al cliente asignándole sus condiciones de crédito.");
+        }
         validarCondicionesFinancierasSinCambio(cliente, dto);
         cliente.setNombreCliente(dto.nombreCliente());
         if (dto.moneda() != null) {
@@ -74,6 +78,24 @@ public class ClienteController {
         cliente.setMaxMesesCredito(dto.maxMesesCredito());
         cliente.setUsuarioCliente(dto.usuarioCliente());
         cS.update(cliente);
+        return aRespuesta(cliente);
+    }
+
+    // Aprueba a un cliente que se inscribió solo y le fija tasa, moneda, límite, plazo y fechas
+    @PutMapping("/{idCliente}/aprobar")
+    public ClienteResponseDTO aprobar(@PathVariable("idTienda") int idTienda,
+                                      @PathVariable("idCliente") int idCliente,
+                                      @Valid @RequestBody ClienteAprobacionDTO dto) {
+        Cliente cliente = buscarClienteDeTienda(idTienda, idCliente);
+        cliente.setTipoTasa(dto.tipoTasa());
+        cliente.setTasaInteres(dto.tasaInteres());
+        cliente.setCapitalizacion(dto.capitalizacion());
+        cliente.setMoneda(dto.moneda());
+        cliente.setLimiteMaxCredito(dto.limiteMaxCredito());
+        cliente.setMaxMesesCredito(dto.maxMesesCredito());
+        cliente.setFechaCorte(dto.fechaCorte());
+        cliente.setFechaPago(dto.fechaPago());
+        cS.aprobar(cliente);
         return aRespuesta(cliente);
     }
 
@@ -118,6 +140,7 @@ public class ClienteController {
         return new ClienteResponseDTO(c.getIdCliente(), c.getTienda().getIdTienda(), c.getNombreCliente(),
                 c.getTipoTasa(), c.getTasaInteres(), c.getCapitalizacion(), c.getMoneda(),
                 c.getLimiteMaxCredito(), c.getMaxMesesCredito(), c.getFechaCorte(), c.getFechaPago(),
-                c.getUsuarioCliente(), c.getEstado());
+                c.getUsuarioCliente(), c.getEstado(),
+                Boolean.TRUE.equals(c.getPendienteAprobacion()));
     }
 }

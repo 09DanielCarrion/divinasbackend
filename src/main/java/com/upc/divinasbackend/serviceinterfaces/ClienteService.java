@@ -12,4 +12,6 @@ public interface ClienteService {
     public List<Cliente> listByTienda(int idTienda);
     public void deactivate(int id);
     public long countActivos(int idTienda);
+    public void registrarPendiente(Cliente cliente);
+    public void aprobar(Cliente cliente);
 }

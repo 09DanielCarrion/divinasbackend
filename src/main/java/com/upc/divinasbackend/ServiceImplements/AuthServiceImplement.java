@@ -111,6 +111,11 @@ public class AuthServiceImplement implements AuthService {
         }
         Cliente cliente = cR.findByTienda_IdTiendaAndUsuarioCliente(dto.idTienda(), dto.usuario())
                 .orElseThrow(() -> new CredencialesInvalidasException(MENSAJE_INVALIDO));
+        if (Boolean.TRUE.equals(cliente.getPendienteAprobacion())
+                && pE.matches(dto.password(), cliente.getPasswordCliente())) {
+            throw new CredencialesInvalidasException(
+                    "Tu cuenta está pendiente de aprobación. La tienda debe asignarte tus condiciones de crédito.");
+        }
         boolean activo = Boolean.TRUE.equals(cliente.getEstado())
                 && Boolean.TRUE.equals(cliente.getTienda().getEstado());
         if (!activo || !pE.matches(dto.password(), cliente.getPasswordCliente())) {

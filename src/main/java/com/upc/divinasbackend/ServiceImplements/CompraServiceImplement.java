@@ -78,15 +78,19 @@ public class CompraServiceImplement implements CompraService {
     @Override
     @Transactional
     public Compra registrar(Cliente cliente, ProductoServicio producto, LocalDate fechaCompra,
-                            String formaPago, Integer numMeses) {
+                            String formaPago, Integer numMeses, Integer cantidad) {
         if (!Boolean.TRUE.equals(producto.getEstado())) {
             throw new SolicitudInvalidaException("El producto o servicio está dado de baja.");
         }
         if ("Al contado".equals(producto.getFormaVenta()) && "En meses".equals(formaPago)) {
             throw new SolicitudInvalidaException("Este producto o servicio solo se vende en un solo pago.");
         }
-        // El monto financiado es el precio de lista (crédito) del producto
-        BigDecimal monto = producto.getPrecioCredito();
+        // El monto financiado es el precio de lista (crédito) del producto por la cantidad comprada
+        int unidades = cantidad == null ? 1 : cantidad;
+        if (unidades < 1) {
+            throw new SolicitudInvalidaException("La cantidad debe ser al menos 1.");
+        }
+        BigDecimal monto = producto.getPrecioCredito().multiply(BigDecimal.valueOf(unidades));
         PlanDePagos plan = simular(cliente, fechaCompra, monto, formaPago, numMeses);
 
         Compra compra = new Compra();
@@ -94,6 +98,7 @@ public class CompraServiceImplement implements CompraService {
         compra.setProductoServicio(producto);
         compra.setFechaCompra(fechaCompra);
         compra.setMonto(monto);
+        compra.setCantidad(unidades);
         compra.setFormaPago(formaPago);
         compra.setNumMeses("Unico pago".equals(formaPago) ? 1 : numMeses);
         cR.save(compra);
