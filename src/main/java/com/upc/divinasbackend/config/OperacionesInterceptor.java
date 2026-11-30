@@ -34,7 +34,6 @@ public class OperacionesInterceptor implements HandlerInterceptor {
             Map.entry("POST " + CLIENTE + "/compras", "Registro de compra"),
             Map.entry("PUT " + CLIENTE + "/compras/{idCompra}/cuotas/{numeroCuota}/pagar", "Pago de cuota"),
             Map.entry("POST " + CLIENTE + "/compras/simular", "Simulación de compra"),
-            Map.entry("POST " + CLIENTE + "/compras/simular", "Simulación de compra"),
             Map.entry("GET " + CLIENTE + "/compras/{idCompra}", "Consulta de compra y cronograma"),
             Map.entry("GET " + CLIENTE + "/pagos", "Consulta de estado de cuenta"),
             Map.entry("GET " + CLIENTE + "/listado-pago", "Consulta de listado de pago"),
